@@ -200,9 +200,9 @@ In tonight's runs, availability and token budgets bound first. Z.AI's model answ
 
 This article contains no affiliate links. We have no commercial relationship with Z.AI, SubQ, Groq, OpenRouter, Google, Cloudflare, Cerebras, or Mistral, and we earn nothing if you sign up for any of them. Every route we describe as tested was run by us on 2026-12-08 with the configs stated; every route described as docs-checked was verified on the provider's official pages on 2026-12-08 and not run by us. Where a number comes from anyone else, it is labeled with its source, and unverified items are marked UNVERIFIED. Free tiers change without notice. Re-check the official pages before building on any number here, including ours.
 
-Our next article compares Make and n8n for agent workflows, built and failure-tested by us on both platforms. That article will contain affiliate links, disclosed at the top, and the recommendation will be the one we'd give without them. Free APIs cover the inference layer. The workflow layer is where your agent meets webhooks and retries, and that comparison is running next.
+Our follow-up article compares Make and n8n for agent workflows, built and failure-tested by us on both platforms. That article contains affiliate links, disclosed at the top, and the recommendation is the one we'd give without them. Free APIs cover the inference layer. The workflow layer is where your agent meets webhooks and retries.
 
-→ Read next (publishing this week): Make vs n8n for AI Agents (2026), the same webhook agent built and failure-tested on both platforms. This page will link to it the day it ships.
+→ Read next: [Make vs n8n for AI Agents (2026)](https://musebyforest.github.io/make-vs-n8n-for-ai-agents/), the same webhook agent built and failure-tested on both platforms.
 
 ## Sources and reproducibility
 
