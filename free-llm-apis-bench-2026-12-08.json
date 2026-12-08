@@ -1,0 +1,1021 @@
+{
+  "run_at": "2026-12-08T20:13:32+08:00",
+  "timezone": "Asia/Shanghai (UTC+8)",
+  "purpose": "Fresh measurements for 'Best Free LLM APIs for AI Agents in 2026' article",
+  "methodology": {
+    "chat_tasks": [
+      {
+        "id": "amount-extraction",
+        "prompt": "从这句话提取发票金额，只输出数字，不要其他文字：本次维修费用共计人民币 1,286.50 元，已开具发票。",
+        "expected": "1286.50"
+      },
+      {
+        "id": "arithmetic",
+        "prompt": "一个仓库有 7 箱零件，每箱 24 个，拿走 19 个后还剩多少个？只输出数字。",
+        "expected": "149"
+      },
+      {
+        "id": "json-summary",
+        "prompt": "只输出JSON，不要其他文字。把这句话总结为 {\"topic\": 主题, \"count\": 数字}：本次活动共有 42 人参加，主题是开源模型分享。",
+        "expected": "{\"topic\": <non-empty>, \"count\": 42}"
+      }
+    ],
+    "chat_note": "Identical prompts/checks to the 2026-12-08T19:24 baseline bench for comparability. Z.AI direct now runs thinking-disabled + max_tokens 512 (baseline ran 256 + default thinking).",
+    "toolcall_tasks": [
+      {
+        "id": "tool-weather",
+        "prompt": "What's the weather in Tokyo right now? Use the get_weather tool.",
+        "expected": "get_weather(city~=Tokyo)"
+      },
+      {
+        "id": "tool-calculate",
+        "prompt": "Compute 17 * 24 + 5. Use the calculate tool with the expression.",
+        "expected": "calculate(expression containing 17 and 24)"
+      }
+    ],
+    "loop_spec": "5-turn tool loop: append alpha,beta,gamma,delta,epsilon one per turn via append_item, then finish. Max 10 API calls. One nudge allowed after a no-tool-call turn; two consecutive no-tool-call turns end the loop. Wrong-item/unparseable/unknown-function/multiple-call events recorded as malformed.",
+    "hermes_tasks": [
+      {
+        "id": "hermes-read-file",
+        "prompt": "Use your file-reading tool to read the file /home/hatch/workspace/goals/x/hidden_files/affiliate-make-vs-n8n/hermes-fixture.txt and reply with only the CODEWORD value from that file. Do not guess; read the file with a tool.",
+        "expected": "ORCHID-7"
+      },
+      {
+        "id": "hermes-terminal-compute",
+        "prompt": "Use your terminal/shell tool to compute 12345 * 6789 (for example with python3 or bc) and reply with only the resulting number. Do not compute it in your head; run a command.",
+        "expected": "83810205"
+      },
+      {
+        "id": "hermes-read-and-sum",
+        "prompt": "Use your tools: read the file /home/hatch/workspace/goals/x/hidden_files/affiliate-make-vs-n8n/hermes-fixture.txt, take the comma-separated numbers on the NUMBERS line, add them up (a terminal command is fine), and reply with only the sum.",
+        "expected": "131"
+      }
+    ],
+    "hermes_fixture": "hermes-fixture.txt: CODEWORD ORCHID-7; NUMBERS 17,25,38,42,9 (sum 131)",
+    "pacing": "5s between calls on the same route",
+    "rate_limit_policy": "HTTP 429 stops that route immediately; remaining runs recorded as skipped_after_429. No 429 retries.",
+    "retry_policy": "One retry after 10s for 5xx/timeout only.",
+    "temperature": 0,
+    "order": "zai chat+toolcall -> subq chat+toolcall -> zai loop -> subq loop -> 60s cooldown -> hermes x3 (interleaved so the shared Z.AI account rests between direct bursts)"
+  },
+  "baseline_reference": {
+    "run_at": "2026-12-08T19:24:14+08:00",
+    "file": "run-20261208T192414.json",
+    "zai-direct": "0/3 pass, median 14614ms, empty/truncated content at max_tokens 256 + default thinking; follow-up diagnostic hit HTTP 429",
+    "hermes-api": "3/3 pass, median 11414ms"
+  },
+  "routes": {
+    "zai-direct": {
+      "model": "glm-4.5-flash",
+      "endpoint": "https://api.z.ai/api/paas/v4/chat/completions",
+      "config": "thinking disabled, max_tokens 512, temperature 0",
+      "chat_runs": [
+        {
+          "task": "amount-extraction",
+          "expected": "1286.50",
+          "http_status": 200,
+          "latency_ms": 11430,
+          "pass": true,
+          "finish_reason": "stop",
+          "reasoning_len": 0,
+          "usage": {
+            "completion_tokens": 5,
+            "prompt_tokens": 41,
+            "prompt_tokens_details": {
+              "cached_tokens": 4
+            },
+            "total_tokens": 46
+          },
+          "output_excerpt": "1286.50"
+        },
+        {
+          "task": "arithmetic",
+          "expected": "149",
+          "http_status": 200,
+          "latency_ms": 12915,
+          "pass": false,
+          "finish_reason": "stop",
+          "reasoning_len": 0,
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 40,
+            "prompt_tokens_details": {
+              "cached_tokens": 4
+            },
+            "total_tokens": 42
+          },
+          "output_excerpt": "115"
+        },
+        {
+          "task": "json-summary",
+          "expected": "{\"topic\": <non-empty>, \"count\": 42}",
+          "http_status": 429,
+          "latency_ms": 1089,
+          "pass": false,
+          "error": "http_429: {\"error\":{\"code\":\"1305\",\"message\":\"The service may be temporarily overloaded, please try again later\"}}"
+        }
+      ],
+      "toolcall_runs": [
+        {
+          "task": "tool-weather",
+          "expected": "get_weather(city~=Tokyo)",
+          "http_status": null,
+          "latency_ms": null,
+          "pass": false,
+          "error": "skipped_after_429"
+        },
+        {
+          "task": "tool-calculate",
+          "expected": "calculate(expression containing 17 and 24)",
+          "http_status": null,
+          "latency_ms": null,
+          "pass": false,
+          "error": "skipped_after_429"
+        }
+      ],
+      "loop": {
+        "items_expected": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta",
+          "epsilon"
+        ],
+        "turns": [],
+        "appends_completed": 0,
+        "finished": false,
+        "malformed_events": [
+          "stopped_429_before_turn"
+        ],
+        "nudges": 0,
+        "rate_limit_hit": true,
+        "total_latency_ms": 0,
+        "api_calls": 0,
+        "final_list": [],
+        "wall_clock_ms": 0,
+        "pass": false
+      },
+      "summary": {
+        "chat_pass": "1/3",
+        "chat_median_latency_ms": 11430,
+        "chat_latencies_ms": [
+          11430,
+          12915,
+          1089
+        ],
+        "toolcall_pass": "0/2",
+        "loop_pass": false,
+        "loop_appends_completed": 0,
+        "loop_malformed_events": [
+          "stopped_429_before_turn"
+        ],
+        "loop_total_latency_ms": 0,
+        "rate_limit_hits": 1,
+        "stopped_429": true,
+        "total_api_calls": 3
+      },
+      "recovery_probe_attempt_2": {
+        "ran_at": "2026-12-08T20:24:59+08:00",
+        "config": "thinking disabled, max_tokens 512, temperature 0, pacing 10s, stop on 429",
+        "why": "Attempt 1 hit HTTP 429 (code 1305, service overloaded) on the 3rd call; route stopped per policy, toolcall+loop unmeasured. This probe ran after a cooldown to complete the tool-calling and loop measurements. Attempt-1 results stand as the rate-limit evidence.",
+        "chat_retry_runs": [
+          {
+            "task": "json-summary",
+            "expected": "{\"topic\": <non-empty>, \"count\": 42}",
+            "http_status": 200,
+            "latency_ms": 9285,
+            "pass": true,
+            "finish_reason": "stop",
+            "reasoning_len": 0,
+            "usage": {
+              "completion_tokens": 19,
+              "prompt_tokens": 46,
+              "prompt_tokens_details": {
+                "cached_tokens": 4
+              },
+              "total_tokens": 65
+            },
+            "output_excerpt": "```json\n{\"topic\": \"开源模型分享\", \"count\": 42}\n```"
+          }
+        ],
+        "toolcall_runs": [
+          {
+            "task": "tool-weather",
+            "expected": "get_weather(city~=Tokyo)",
+            "http_status": 200,
+            "latency_ms": 11591,
+            "finish_reason": "tool_calls",
+            "usage": {
+              "completion_tokens": 27,
+              "prompt_tokens": 225,
+              "prompt_tokens_details": {
+                "cached_tokens": 43
+              },
+              "total_tokens": 252
+            },
+            "tool_call_count": 1,
+            "function_name": "get_weather",
+            "raw_arguments": "{\"city\":\"Tokyo\"}",
+            "args_parseable": true,
+            "args": {
+              "city": "Tokyo"
+            },
+            "pass": true
+          },
+          {
+            "task": "tool-calculate",
+            "expected": "calculate(expression containing 17 and 24)",
+            "http_status": 200,
+            "latency_ms": 16298,
+            "finish_reason": "tool_calls",
+            "usage": {
+              "completion_tokens": 36,
+              "prompt_tokens": 228,
+              "prompt_tokens_details": {
+                "cached_tokens": 205
+              },
+              "total_tokens": 264
+            },
+            "tool_call_count": 1,
+            "function_name": "calculate",
+            "raw_arguments": "{\"expression\":\"17 * 24 + 5\"}",
+            "args_parseable": true,
+            "args": {
+              "expression": "17 * 24 + 5"
+            },
+            "pass": true
+          }
+        ],
+        "loop": {
+          "items_expected": [
+            "alpha",
+            "beta",
+            "gamma",
+            "delta",
+            "epsilon"
+          ],
+          "turns": [
+            {
+              "turn": 1,
+              "http_status": 200,
+              "latency_ms": 17467,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "completion_tokens": 24,
+                "prompt_tokens": 283,
+                "prompt_tokens_details": {
+                  "cached_tokens": 43
+                },
+                "total_tokens": 307
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "alpha"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha"
+              ]
+            },
+            {
+              "turn": 2,
+              "http_status": 200,
+              "latency_ms": 9439,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "completion_tokens": 15,
+                "prompt_tokens": 327,
+                "prompt_tokens_details": {
+                  "cached_tokens": 306
+                },
+                "total_tokens": 342
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "beta"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta"
+              ]
+            },
+            {
+              "turn": 3,
+              "http_status": 200,
+              "latency_ms": 43657,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "completion_tokens": 15,
+                "prompt_tokens": 365,
+                "prompt_tokens_details": {
+                  "cached_tokens": 341
+                },
+                "total_tokens": 380
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "gamma"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta",
+                "gamma"
+              ]
+            },
+            {
+              "turn": 4,
+              "http_status": 429,
+              "latency_ms": 1283,
+              "error": "http_429"
+            }
+          ],
+          "appends_completed": 3,
+          "finished": false,
+          "malformed_events": [],
+          "nudges": 0,
+          "rate_limit_hit": true,
+          "total_latency_ms": 71846,
+          "api_calls": 4,
+          "final_list": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "wall_clock_ms": 111880,
+          "pass": false
+        },
+        "summary": {
+          "toolcall_pass": "2/2",
+          "loop_pass": false,
+          "loop_appends_completed": 3,
+          "loop_malformed_events": [],
+          "loop_total_latency_ms": 71846,
+          "rate_limit_hits": 1,
+          "total_api_calls": 7
+        }
+      }
+    },
+    "subq": {
+      "model": "subq-savant-1.4",
+      "endpoint": "https://api.subq.ai/v1/chat/completions",
+      "config": "max_tokens 512, temperature 0, no thinking parameter",
+      "chat_runs": [
+        {
+          "task": "amount-extraction",
+          "expected": "1286.50",
+          "http_status": 400,
+          "latency_ms": 620,
+          "pass": false,
+          "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+        },
+        {
+          "task": "arithmetic",
+          "expected": "149",
+          "http_status": 400,
+          "latency_ms": 540,
+          "pass": false,
+          "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+        },
+        {
+          "task": "json-summary",
+          "expected": "{\"topic\": <non-empty>, \"count\": 42}",
+          "http_status": 400,
+          "latency_ms": 598,
+          "pass": false,
+          "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+        }
+      ],
+      "toolcall_runs": [
+        {
+          "task": "tool-weather",
+          "expected": "get_weather(city~=Tokyo)",
+          "http_status": 400,
+          "latency_ms": 1475,
+          "pass": false,
+          "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+        },
+        {
+          "task": "tool-calculate",
+          "expected": "calculate(expression containing 17 and 24)",
+          "http_status": 400,
+          "latency_ms": 973,
+          "pass": false,
+          "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+        }
+      ],
+      "loop": {
+        "items_expected": [
+          "alpha",
+          "beta",
+          "gamma",
+          "delta",
+          "epsilon"
+        ],
+        "turns": [
+          {
+            "turn": 1,
+            "http_status": 400,
+            "latency_ms": 1224,
+            "error": "http_400: {\"error\":{\"message\":\"Unsupported value: 'temperature' must be 1.\",\"type\":\"invalid_request_error\",\"code\":\"unsupported_value\",\"param\":\"temperature\"}}"
+          }
+        ],
+        "appends_completed": 0,
+        "finished": false,
+        "malformed_events": [
+          "turn1:request_error"
+        ],
+        "nudges": 0,
+        "rate_limit_hit": false,
+        "total_latency_ms": 1224,
+        "api_calls": 1,
+        "final_list": [],
+        "wall_clock_ms": 6225,
+        "pass": false
+      },
+      "summary": {
+        "chat_pass": "0/3",
+        "chat_median_latency_ms": 598,
+        "chat_latencies_ms": [
+          620,
+          540,
+          598
+        ],
+        "toolcall_pass": "0/2",
+        "loop_pass": false,
+        "loop_appends_completed": 0,
+        "loop_malformed_events": [
+          "turn1:request_error"
+        ],
+        "loop_total_latency_ms": 1224,
+        "rate_limit_hits": 0,
+        "stopped_429": false,
+        "total_api_calls": 6
+      },
+      "console_observation": "Per usage-order.md 2026-12-08: console billing warns of 402 at $0 balance, yet free-model calls succeeded (smoke 19:47 CST: chat 200 ~1.3s + tool-calling 200). This run's HTTP statuses are recorded per-run above.",
+      "corrected_rerun": {
+        "ran_at": "2026-12-08T20:19:09+08:00",
+        "config": "temperature 1 (provider-mandatory; any other value returns HTTP 400), max_tokens 4096, reasoning default (high, always on), timeout 120s",
+        "why_rerun": "First run sent temperature 0; all 6 calls returned HTTP 400 unsupported_value. That was a client config error against a documented provider constraint, not a provider outage. First-run records kept under routes.subq.",
+        "chat_runs": [
+          {
+            "task": "amount-extraction",
+            "expected": "1286.50",
+            "http_status": 200,
+            "latency_ms": 1994,
+            "pass": true,
+            "finish_reason": "stop",
+            "reasoning_len": 0,
+            "usage": {
+              "prompt_tokens": 132,
+              "completion_tokens": 146,
+              "total_tokens": 278,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 140
+              }
+            },
+            "output_excerpt": "1286.50"
+          },
+          {
+            "task": "arithmetic",
+            "expected": "149",
+            "http_status": 200,
+            "latency_ms": 5302,
+            "pass": true,
+            "finish_reason": "stop",
+            "reasoning_len": 0,
+            "usage": {
+              "prompt_tokens": 129,
+              "completion_tokens": 16,
+              "total_tokens": 145,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 13
+              }
+            },
+            "output_excerpt": "149"
+          },
+          {
+            "task": "json-summary",
+            "expected": "{\"topic\": <non-empty>, \"count\": 42}",
+            "http_status": 200,
+            "latency_ms": 1380,
+            "pass": true,
+            "finish_reason": "stop",
+            "reasoning_len": 0,
+            "usage": {
+              "prompt_tokens": 139,
+              "completion_tokens": 39,
+              "total_tokens": 178,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 26
+              }
+            },
+            "output_excerpt": "{\"topic\":\"开源模型分享\",\"count\":42}"
+          }
+        ],
+        "toolcall_runs": [
+          {
+            "task": "tool-weather",
+            "expected": "get_weather(city~=Tokyo)",
+            "http_status": 200,
+            "latency_ms": 1431,
+            "finish_reason": "tool_calls",
+            "usage": {
+              "prompt_tokens": 419,
+              "completion_tokens": 54,
+              "total_tokens": 473,
+              "prompt_tokens_details": {
+                "cached_tokens": 256
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 14
+              }
+            },
+            "tool_call_count": 1,
+            "function_name": "get_weather",
+            "raw_arguments": "{\"city\": \"Tokyo\"}",
+            "args_parseable": true,
+            "args": {
+              "city": "Tokyo"
+            },
+            "pass": true
+          },
+          {
+            "task": "tool-calculate",
+            "expected": "calculate(expression containing 17 and 24)",
+            "http_status": 200,
+            "latency_ms": 1412,
+            "finish_reason": "tool_calls",
+            "usage": {
+              "prompt_tokens": 421,
+              "completion_tokens": 68,
+              "total_tokens": 489,
+              "prompt_tokens_details": {
+                "cached_tokens": 256
+              },
+              "completion_tokens_details": {
+                "reasoning_tokens": 24
+              }
+            },
+            "tool_call_count": 1,
+            "function_name": "calculate",
+            "raw_arguments": "{\"expression\": \"17 * 24 + 5\"}",
+            "args_parseable": true,
+            "args": {
+              "expression": "17 * 24 + 5"
+            },
+            "pass": true
+          }
+        ],
+        "loop": {
+          "items_expected": [
+            "alpha",
+            "beta",
+            "gamma",
+            "delta",
+            "epsilon"
+          ],
+          "turns": [
+            {
+              "turn": 1,
+              "http_status": 200,
+              "latency_ms": 3046,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 405,
+                "completion_tokens": 191,
+                "total_tokens": 596,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 152
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "alpha"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha"
+              ]
+            },
+            {
+              "turn": 2,
+              "http_status": 200,
+              "latency_ms": 1309,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 467,
+                "completion_tokens": 43,
+                "total_tokens": 510,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 4
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "beta"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta"
+              ]
+            },
+            {
+              "turn": 3,
+              "http_status": 200,
+              "latency_ms": 1379,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 532,
+                "completion_tokens": 39,
+                "total_tokens": 571,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "gamma"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta",
+                "gamma"
+              ]
+            },
+            {
+              "turn": 4,
+              "http_status": 200,
+              "latency_ms": 1199,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 600,
+                "completion_tokens": 39,
+                "total_tokens": 639,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "delta"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta",
+                "gamma",
+                "delta"
+              ]
+            },
+            {
+              "turn": 5,
+              "http_status": 200,
+              "latency_ms": 1049,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 671,
+                "completion_tokens": 39,
+                "total_tokens": 710,
+                "prompt_tokens_details": {
+                  "cached_tokens": 512
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "append_item",
+                  "args_parseable": true,
+                  "args": {
+                    "item": "epsilon"
+                  },
+                  "result": "appended"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta",
+                "gamma",
+                "delta",
+                "epsilon"
+              ]
+            },
+            {
+              "turn": 6,
+              "http_status": 200,
+              "latency_ms": 1533,
+              "finish_reason": "tool_calls",
+              "usage": {
+                "prompt_tokens": 743,
+                "completion_tokens": 39,
+                "total_tokens": 782,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                }
+              },
+              "tool_call_count": 1,
+              "actions": [
+                {
+                  "function": "finish",
+                  "args_parseable": true,
+                  "args": {
+                    "summary": "done"
+                  },
+                  "result": "finished_complete"
+                }
+              ],
+              "list_after_turn": [
+                "alpha",
+                "beta",
+                "gamma",
+                "delta",
+                "epsilon"
+              ]
+            }
+          ],
+          "appends_completed": 5,
+          "finished": true,
+          "malformed_events": [],
+          "nudges": 0,
+          "rate_limit_hit": false,
+          "total_latency_ms": 9515,
+          "api_calls": 6,
+          "final_list": [
+            "alpha",
+            "beta",
+            "gamma",
+            "delta",
+            "epsilon"
+          ],
+          "wall_clock_ms": 39542,
+          "pass": true
+        },
+        "summary": {
+          "chat_pass": "3/3",
+          "chat_median_latency_ms": 1994,
+          "chat_latencies_ms": [
+            1994,
+            5302,
+            1380
+          ],
+          "toolcall_pass": "2/2",
+          "loop_pass": true,
+          "loop_appends_completed": 5,
+          "loop_malformed_events": [],
+          "loop_total_latency_ms": 9515,
+          "rate_limit_hits": 0,
+          "stopped_429": false,
+          "total_api_calls": 11
+        }
+      }
+    },
+    "hermes-api": {
+      "model": "glm-4.5-flash via Z.AI (Hermes Agent gateway)",
+      "endpoint": "http://127.0.0.1:8642/v1/chat/completions",
+      "gateway": "Hermes Agent v0.23.6 (GET /health ok at run start)",
+      "config": "max_tokens 1024, temperature 0, timeout 300s; agent uses its own file/terminal tools internally",
+      "runs": [
+        {
+          "task": "hermes-read-file",
+          "expected": "ORCHID-7",
+          "http_status": 200,
+          "latency_ms": 46745,
+          "pass": true,
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 23729,
+            "completion_tokens": 166,
+            "total_tokens": 23895
+          },
+          "output_excerpt": "ORCHID-7"
+        },
+        {
+          "task": "hermes-terminal-compute",
+          "expected": "83810205",
+          "http_status": 200,
+          "latency_ms": 50861,
+          "pass": true,
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 24703,
+            "completion_tokens": 148,
+            "total_tokens": 24851
+          },
+          "output_excerpt": "83810205"
+        },
+        {
+          "task": "hermes-read-and-sum",
+          "expected": "131",
+          "http_status": 200,
+          "latency_ms": 24704,
+          "pass": true,
+          "finish_reason": "stop",
+          "usage": {
+            "prompt_tokens": 37436,
+            "completion_tokens": 304,
+            "total_tokens": 37740
+          },
+          "output_excerpt": "131"
+        }
+      ],
+      "summary": {
+        "pass": "3/3",
+        "median_latency_ms": 46745,
+        "latencies_ms": [
+          46745,
+          50861,
+          24704
+        ],
+        "rate_limit_hits": 0,
+        "total_api_calls": 3
+      }
+    }
+  },
+  "docs_checked": {
+    "accessed": "2026-12-08",
+    "note": "Official pages only. Third-party figures are marked UNVERIFIED in the article and not recorded here as facts.",
+    "zai": {
+      "url": "https://docs.z.ai/guides/overview/pricing",
+      "page_updated": "2026-12-02",
+      "findings": "GLM-4.5-Flash, GLM-4.7-Flash, GLM-4.6V-Flash listed Free for input/cached input/cached storage/output. No numeric free-tier rate limit found on docs.z.ai (checked 2026-12-08)."
+    },
+    "subq": {
+      "urls": [
+        "https://docs.subq.ai/llms-full.txt"
+      ],
+      "findings": "Savant 1.4 Preview, 4M context. Pricing listed Free (text/image/cached/output). Default limits: 250 req/min, 5.5M tokens/min total, 5M input/min, 500K output/min, 10 concurrent. Temperature locked to 1 (400 otherwise). Reasoning always on (low/high/max), bills as output. 429 responses carry no Retry-After or x-ratelimit headers. Inputs/outputs deleted within 60 days; ZDR on request."
+    },
+    "groq": {
+      "urls": [
+        "https://console.groq.com/docs/rate-limits",
+        "https://console.groq.com/docs/billing-faqs",
+        "https://console.groq.com/docs/tool-use/local-tool-calling"
+      ],
+      "findings": "Free tier exists; payment method required only to upgrade to Developer tier. Free-plan base limits (org-level, console authoritative): openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b = 30 RPM, 1K RPD, 8K TPM, 200K TPD; gpt-oss-safeguard-20b = 3 RPM, 1K RPD, 2K TPM, 200K TPD. Local tool calling and built-in browser/code tools documented for gpt-oss models. Page warns table is a high-level summary."
+    },
+    "openrouter": {
+      "urls": [
+        "https://openrouter.ai/docs/api_reference/limits",
+        "https://openrouter.ai/docs/faq"
+      ],
+      "limits_page_updated": "2026-12-03",
+      "findings": "Free (:free) models: 20 req/min; 50 req/day if <10 credits purchased all-time; 1000 req/day if >=10 (granted from 9). Negative balance returns 402 even for free models. FAQ: free models 'usually not suitable for production use'."
+    },
+    "gemini": {
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/rate-limits"
+      ],
+      "findings": "Free tier: Gemini 3.8 Flash and 3.6 Flash input/output 'Free of charge' (Standard + Priority tabs); Batch/Flex not on free; Gemini 4 Carbon/Neon not on free. Free-tier content used to improve products (Yes). Rate limits per project, RPD resets midnight Pacific; public page publishes no Flash RPM/RPD table and warns 'Specified rate limits are not guaranteed' - AI Studio console is authoritative. Tier 1 requires billing setup + $5 prepay."
+    },
+    "cloudflare": {
+      "urls": [
+        "https://developers.cloudflare.com/workers-ai/platform/pricing/",
+        "https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/"
+      ],
+      "page_updated": "2026-11-18",
+      "findings": "10,000 Neurons/day free on Workers Free and Paid, resets 00:00 UTC; beyond that Free errors, Paid bills $0.011/1,000 Neurons. glm-4.7-flash: 5,500 neurons/M input, 36,400/M output, function calling Yes. gpt-oss-120b: 31,818/M input, 68,182/M output. llama-3.2-1b: 2,457/M input, 18,252/M output. Some frontier models require Workers Paid or prepaid credits (20 RPM standard / 50 RPM prepaid)."
+    },
+    "cerebras": {
+      "urls": [
+        "https://inference-docs.cerebras.ai/support/rate-limits",
+        "https://inference-docs.cerebras.ai/console/account-billing",
+        "https://inference-docs.cerebras.ai/capabilities/tool-use"
+      ],
+      "page_updated": "2026-11-18",
+      "findings": "No permanent free tier. Free Trial: $5 credits after adding a verified payment method, expire 30 days after grant. Trial limits: gpt-oss-120b 5 RPM, 30K uncached TPM, 90K total TPM, 1M TPH, 1M TPD; qwen-3.8-27b 300 RPM, 150K uncached TPM, 750K total TPM, no hourly/daily caps. Free context 65k (gpt-oss-120b) vs 131k paid. Tool calling with strict mode, parallel and multi-turn documented. Public models endpoint lists gpt-oss-120b at $0.35/M input, $0.75/M output."
+    },
+    "mistral": {
+      "urls": [
+        "https://docs.mistral.ai/admin/billing-usage/usage-limits",
+        "https://docs.mistral.ai/resources/glossary"
+      ],
+      "findings": "No free API tier. Free mode includes a monthly allowance for Vibe/Studio browser use but no API usage; API-key model requests in Free mode fail with HTTP 402 (code 2314) until pay-as-you-go prepaid credits or a Pro/Education/Team plan. Glossary: Free mode needs no card; using the API needs pay-as-you-go."
+    }
+  },
+  "our_history_rejected_routes": {
+    "source": "~/workspace/custom-skills/free-model-rotation/usage-order.md (all dated 2026-12-08)",
+    "routes": [
+      {
+        "route": "Pollinations anonymous",
+        "reason": "16,000-char cap, HTTP 413 vs Hermes payload"
+      },
+      {
+        "route": "Novita AI",
+        "reason": "Key issued but $0 balance; every model returned 403 NOT_ENOUGH_BALANCE"
+      },
+      {
+        "route": "Together AI",
+        "reason": "API keys require $15 credit purchase (unpaid, parked)"
+      },
+      {
+        "route": "Fireworks",
+        "reason": "Phone SMS verification mandatory, no skip"
+      },
+      {
+        "route": "Cerebras",
+        "reason": "Payment-gated in our attempt (stopped, no payment method added); docs now clarify $5 trial requires verified payment method"
+      },
+      {
+        "route": "SambaNova",
+        "reason": "No GitHub login; Google signup not used (our constraint)"
+      },
+      {
+        "route": "GitHub Models",
+        "reason": "Retired 2026-07-30"
+      },
+      {
+        "route": "Qwen OAuth",
+        "reason": "Discontinued 2026-04-15"
+      },
+      {
+        "route": "Arcee",
+        "reason": "Human verification rejects cloud-browser environments as a class"
+      },
+      {
+        "route": "Groq (frozen)",
+        "reason": "GitHub OAuth fails Groq-side; email route hit invalid-session (our attempts 2026-12-08)"
+      },
+      {
+        "route": "OpenRouter (candidate)",
+        "reason": "Signup network-blocked on the browser holding our GitHub login; no key yet"
+      },
+      {
+        "route": "Cloudflare Workers AI (candidate)",
+        "reason": "Signup Turnstile-blocked on cloud browsers; no account yet"
+      }
+    ]
+  }
+}
